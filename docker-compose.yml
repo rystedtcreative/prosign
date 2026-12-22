@@ -1,0 +1,37 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      DATA_DIR: "/data"
+    ports:
+      # Bind to host loopback by default; terminate TLS at your reverse proxy (Caddy/Nginx)
+      - "127.0.0.1:${PROSIGN_HOST_PORT:-3000}:3000"
+    volumes:
+      - prosign_data:/data
+      # Optional: mount your firm's counsel-reviewed consent disclosure, plans, and logo outside git:
+      # - ./local-config/consent.md:/app/config/consent.md:ro
+      # - ./local-config/plans.json:/app/config/plans.json:ro
+      # - ./local-config/logo.svg:/app/config/brand/custom-logo.svg:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Optional local email catcher for testing SMTP without sending real mail.
+  # Start with: docker compose --profile dev up -d
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
+volumes:
+  prosign_data:

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Operator Sign In — {{ORG_NAME}}</title>
+  <link rel="stylesheet" href="/brand/theme.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="auth-card__brand">
+      <img src="/brand/logo" alt="" class="brand-mark__logo">
+      <span>{{ORG_NAME}}</span>
+    </div>
+    <h1 class="auth-card__title">Operator Sign In</h1>
+    {{ERROR_HTML}}
+    <form method="POST" action="/admin/login" class="stack">
+      <input type="hidden" name="_csrf" value="{{CSRF_TOKEN}}">
+      <input type="hidden" name="redirect" value="{{REDIRECT}}">
+      <div class="field">
+        <label for="admin-password">Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required autofocus>
+      </div>
+      <button type="submit" class="btn btn--primary btn--full">Continue</button>
+    </form>
+  </main>
+</body>
+</html>

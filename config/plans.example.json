@@ -1,0 +1,16 @@
+[
+  {
+    "id": "full",
+    "label": "Pay in Full",
+    "fee": 0,
+    "months": 0,
+    "description": "Single payment with no installment fee."
+  },
+  {
+    "id": "installment_example_3",
+    "label": "3 Monthly Installments (Example)",
+    "fee": 0.05,
+    "months": 3,
+    "description": "Placeholder example: replace fee (0.05 = 5%) and month count with your firm's own terms."
+  }
+]

@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+data
+test
+*.md
+!config/consent.md
+.DS_Store

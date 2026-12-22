@@ -1,0 +1,27 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Local runtime data (SQLite database, signatures, PDFs, captured mail)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Local operator brand / legal overrides kept outside git
+config/brand/custom-*
+local-config/
+docker-compose.override.yml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

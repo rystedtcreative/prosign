@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{TITLE}} — {{ORG_NAME}}</title>
+  <link rel="stylesheet" href="/brand/theme.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="auth-card__brand">
+      <img src="/brand/logo" alt="" class="brand-mark__logo">
+      <span>{{ORG_NAME}}</span>
+    </div>
+    <h1 class="auth-card__title">{{TITLE}}</h1>
+    <p class="auth-card__subtitle">{{SUBTITLE}}</p>
+    {{QR_HTML}}
+    {{ERROR_HTML}}
+    <form method="POST" action="{{ACTION}}" class="stack">
+      <input type="hidden" name="_csrf" value="{{CSRF_TOKEN}}">
+      <div class="field">
+        <label for="totp-code">6-Digit Authenticator Code</label>
+        <input id="totp-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus placeholder="000000">
+      </div>
+      <button type="submit" class="btn btn--primary btn--full">{{BUTTON_LABEL}}</button>
+    </form>
+    {{FOOTER_LINK}}
+  </main>
+</body>
+</html>

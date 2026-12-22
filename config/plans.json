@@ -1,0 +1,9 @@
+[
+  {
+    "id": "full",
+    "label": "Pay in Full",
+    "fee": 0,
+    "months": 0,
+    "description": "Single payment upon acceptance with no installment fee."
+  }
+]

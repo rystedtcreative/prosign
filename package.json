@@ -1,0 +1,28 @@
+{
+  "name": "prosign",
+  "version": "1.0.0",
+  "description": "Self-hosted proposal authoring and electronic signature app for a single firm, with option selection, payment plan binding, audit trails, and an agent-safe MCP server.",
+  "main": "app.js",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "db:init": "node scripts/db-init.js",
+    "seed": "node scripts/seed.js",
+    "setup:secrets": "node scripts/setup-secrets.js",
+    "mcp": "node mcp/server.js",
+    "test": "node --test test/*.test.js",
+    "test:scrub": "node scripts/scrub-check.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "nodemailer": "^6.10.1",
+    "puppeteer-core": "^24.9.0",
+    "qrcode": "^1.5.4"
+  }
+}

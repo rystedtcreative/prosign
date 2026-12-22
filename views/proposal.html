@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"{{PDF_ATTR}}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{PROPOSAL_TITLE}} — {{ORG_NAME}}</title>
+  <link rel="stylesheet" href="/brand/theme.css">
+  <link rel="stylesheet" href="/css/proposal.css">
+</head>
+<body class="prop-body"
+  data-sign-token="{{SIGN_TOKEN}}"
+  data-signed-view="{{SIGNED_VIEW}}"
+  data-review-view="{{REVIEW_VIEW}}"
+  data-pdf-endpoint="{{PDF_ENDPOINT}}"
+  data-csrf="{{CSRF_TOKEN}}"
+  data-base-amount-cents="{{BASE_AMOUNT_CENTS}}">
+
+  <header class="prop-topbar">
+    <div class="prop-topbar__inner">
+      <div class="prop-topbar__brand">
+        <img src="/brand/logo" alt="" class="prop-topbar__logo">
+        <span class="prop-topbar__org">{{ORG_NAME}}</span>
+      </div>
+      <div class="prop-topbar__actions">
+        {{TOPBAR_ACTIONS}}
+      </div>
+    </div>
+  </header>
+
+  {{STATUS_BANNER}}
+
+  <main class="prop-container">
+    <article class="prop-document">
+      {{PROPOSAL_BODY}}
+    </article>
+  </main>
+
+  <div class="prop-scroll-hint" data-scroll-hint aria-hidden="true">
+    <span>Scroll to sign</span>
+  </div>
+
+  <footer class="prop-footer">
+    <div class="prop-footer__inner">
+      <span>{{ORG_NAME}}</span>
+      <span>Prepared {{STAMP_DATE}}</span>
+    </div>
+  </footer>
+
+  <script src="/js/proposal-client.js" defer></script>
+</body>
+</html>
