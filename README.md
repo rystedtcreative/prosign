@@ -1,3 +1,3 @@
-# Proposal Sign
+# ProSign
 
-This is the private start of Proposal Sign. The plan in `opensource-sign.plan.md` is the spec. This repository stays private until Joshua decides otherwise.
+This is the private start of ProSign. The plan in `opensource-sign.plan.md` is the spec. This repository stays private until Joshua decides otherwise.
