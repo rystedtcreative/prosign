@@ -4,7 +4,7 @@ const express = require('express');
 const { esc } = require('../services/renderer');
 const { setPdfDownloadHeaders } = require('../services/pdf');
 const { renderTemplate } = require('../views/layout');
-const { buildStaticSignedBody, docStampDate, getLocalOrigin } = require('./sign');
+const { buildStaticSignedBody, docStampDate, getLocalOrigin, renderErrorPage } = require('./sign');
 
 function createSignedPdfRouter({ db, config, storage, pdf, consent }) {
   const router = express.Router();
@@ -48,7 +48,12 @@ function createSignedPdfRouter({ db, config, storage, pdf, consent }) {
         localOrigin: getLocalOrigin(req, config),
       });
       if (!result) {
-        return res.status(404).end();
+        const page = renderErrorPage(config, {
+          status: 404,
+          heading: 'PDF Link Not Found',
+          body: 'This executed PDF link is invalid or has been replaced by a newer link.',
+        });
+        return res.status(page.status).type('html').send(page.html);
       }
       setPdfDownloadHeaders(res, result.filename);
       return res.status(200).send(result.buffer);

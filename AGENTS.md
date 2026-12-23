@@ -58,6 +58,8 @@ Required production variables in `.env` (ProSign refuses to boot if any are miss
 - `MAIL_NOTIFY` — internal operator email that receives signed-proposal alerts
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`
 
+Optional firm setup: set `CHROME_PATH` to a non-Snap Chrome or Chromium binary if the firm wants cached executed PDFs. Browser print still works when `CHROME_PATH` is unset.
+
 ---
 
 ## Step 3: Set Firm Branding and Optional Config Overrides

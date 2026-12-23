@@ -4,9 +4,9 @@ const express = require('express');
 const { hashToken, isValidHexToken } = require('../services/hash');
 const { esc, renderStaticProposalBody } = require('../services/renderer');
 const { renderTemplate } = require('../views/layout');
-const { renderErrorPage, docStampDate } = require('./sign');
+const { renderErrorPage, docStampDate, buildStaticSignedBody } = require('./sign');
 
-function createReviewRouter({ db, config, proposals }) {
+function createReviewRouter({ db, config, proposals, storage, consent }) {
   const router = express.Router();
 
   router.get('/:token', (req, res) => {
@@ -65,12 +65,22 @@ function createReviewRouter({ db, config, proposals }) {
       metadata: { reviewer_id: reviewer.id },
     });
 
-    const readOnlyBody = renderStaticProposalBody(proposal.content_html, {
-      forPdf: true,
-      signed: false,
-    });
+    const signedSigners = db
+      .prepare('SELECT * FROM signers WHERE proposal_id = ? AND signed_at IS NOT NULL ORDER BY signed_at ASC, id ASC')
+      .all(proposal.id);
+    const isSigned = signedSigners.length > 0;
+    const readOnlyBody = isSigned
+      ? buildStaticSignedBody({ proposal, signedSigners, storage, consent, includeImages: true })
+      : renderStaticProposalBody(proposal.content_html, {
+          forPdf: true,
+          signed: false,
+        });
 
-    const banner = `<div class="prop-banner prop-banner--review">
+    const banner = isSigned
+      ? `<div class="prop-banner prop-banner--review">
+      <div><strong>Read-Only Review Copy</strong> — Shared with ${esc(reviewer.name)}. This proposal has been signed. Signing is disabled on this link.</div>
+    </div>`
+      : `<div class="prop-banner prop-banner--review">
       <div><strong>Read-Only Review Copy</strong> — Shared with ${esc(reviewer.name)}. Signing is disabled on this link.</div>
     </div>`;
 
@@ -79,7 +89,7 @@ function createReviewRouter({ db, config, proposals }) {
       PROPOSAL_TITLE: esc(proposal.title),
       ORG_NAME: esc(config.orgName),
       SIGN_TOKEN: '',
-      SIGNED_VIEW: 'false',
+      SIGNED_VIEW: isSigned ? 'true' : 'false',
       REVIEW_VIEW: 'true',
       PDF_ENDPOINT: '',
       CSRF_TOKEN: '',

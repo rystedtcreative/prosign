@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { ApiError } = require('../services/api-error');
@@ -80,6 +81,35 @@ function buildProposalShellHtml({
   });
 }
 
+function displayAmountCents(proposal) {
+  if (proposal && proposal.status === 'signed' && proposal.selected_amount_cents !== null && proposal.selected_amount_cents !== undefined) {
+    return proposal.selected_amount_cents;
+  }
+  return proposal && proposal.amount_cents !== null && proposal.amount_cents !== undefined ? proposal.amount_cents : null;
+}
+
+function captureMailViewerEnabled(config) {
+  return Boolean(config && config.mailMode === 'capture' && !config.isProd);
+}
+
+function readCapturedMailRecords(mailer) {
+  if (!mailer || !mailer.captureFilePath || !fs.existsSync(mailer.captureFilePath)) return [];
+  return fs
+    .readFileSync(mailer.captureFilePath, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
+    .reverse();
+}
+
 function formatAuditDetails(row) {
   if (!row.metadata_json) return '—';
   try {
@@ -99,7 +129,7 @@ function formatAuditDetails(row) {
   }
 }
 
-function createAdminRouter({ db, config, rateLimiter, proposals, inviter, reviewer, pdf, storage, consent }) {
+function createAdminRouter({ db, config, rateLimiter, proposals, inviter, reviewer, pdf, storage, consent, mailer }) {
   const router = express.Router();
 
   function loadAdminProposalOrError(req, res, { json = false } = {}) {
@@ -290,6 +320,47 @@ function createAdminRouter({ db, config, rateLimiter, proposals, inviter, review
     return res.redirect('/admin/login');
   });
 
+  router.get('/captured-mail', (req, res) => {
+    if (!captureMailViewerEnabled(config)) {
+      return res.status(404).type('text/plain').send('Not found.');
+    }
+    const records = readCapturedMailRecords(mailer);
+    const rows = records
+      .map((record, idx) => {
+        const text = String(record.text || '');
+        return `<article class="card">
+          <div class="card__header">
+            <h2 class="card__title">${esc(record.subject || '(no subject)')}</h2>
+          </div>
+          <p class="muted">#${records.length - idx} · ${esc(record.captured_at || '')}</p>
+          <p><strong>From:</strong> ${esc(record.from || '')}<br>
+          <strong>To:</strong> ${esc(record.to || '')}</p>
+          <pre class="mono" style="white-space:pre-wrap">${esc(text)}</pre>
+        </article>`;
+      })
+      .join('\n');
+
+    const bodyHtml = `
+      <div class="page-header">
+        <div>
+          <h1>Captured Mail</h1>
+          <div class="page-header__meta">Local development inbox for MAIL_MODE=capture. Messages stay on this server and are not sent.</div>
+        </div>
+      </div>
+      ${records.length === 0 ? '<div class="card"><p class="muted">No captured messages yet.</p></div>' : rows}
+    `;
+
+    return res.type('html').send(
+      renderAdminShell({
+        config,
+        title: 'Captured Mail',
+        csrfToken: req.csrfToken(),
+        bodyHtml,
+        flash: popFlash(req),
+      })
+    );
+  });
+
   router.get('/totp-setup', async (req, res) => {
     if (!config.adminTotpSecret) {
       const bodyHtml = `<div class="card">
@@ -384,7 +455,7 @@ function createAdminRouter({ db, config, rateLimiter, proposals, inviter, review
             <div class="muted">${esc(p.client_name || '—')}</div>
           </td>
           <td>${statusBadge(p.status)}</td>
-          <td>${p.amount_cents !== null ? esc(formatCents(p.amount_cents)) : '—'}</td>
+          <td>${displayAmountCents(p) !== null ? esc(formatCents(displayAmountCents(p))) : '—'}</td>
           <td>${signerLabel}</td>
           <td>
             <div>Sent: ${esc(formatDateTime(p.last_send, config.appTimezone))}</div>
@@ -826,7 +897,18 @@ function createAdminRouter({ db, config, rateLimiter, proposals, inviter, review
           <div class="page-header__meta">
             ${statusBadge(proposal.status)}
             · Client: <strong>${esc(proposal.client_name || '—')}</strong>
-            · Amount: <strong>${proposal.amount_cents !== null ? esc(formatCents(proposal.amount_cents)) : '—'}</strong>
+            · ${isSigned ? 'Selected Total' : 'Amount'}: <strong>${
+              isSigned && proposals.selectedAmountCentsForProposal(proposal.id) !== null
+                ? esc(formatCents(proposals.selectedAmountCentsForProposal(proposal.id)))
+                : proposal.amount_cents !== null
+                  ? esc(formatCents(proposal.amount_cents))
+                  : '—'
+            }</strong>
+            ${
+              isSigned && proposal.amount_cents !== null
+                ? `· Headline: <strong>${esc(formatCents(proposal.amount_cents))}</strong>`
+                : ''
+            }
             ${proposal.frozen_at ? `· Frozen: ${esc(formatDateTime(proposal.frozen_at, config.appTimezone))}` : ''}
           </div>
         </div>

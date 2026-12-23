@@ -127,7 +127,9 @@ test('executed PDF caching and admin rotation: old link 404, new link 200 with n
     // Old link IMMEDIATELY returns 404; new link returns 200!
     const oldAfterRotate = await fetch(`${srv.baseUrl}/signed-pdf/${originalPdfToken}`);
     assert.equal(oldAfterRotate.status, 404);
-    assert.equal((await oldAfterRotate.text()), '');
+    const oldHtml = await oldAfterRotate.text();
+    assert.ok(oldHtml.includes('PDF Link Not Found'));
+    assert.ok(oldHtml.includes('replaced by a newer link'));
 
     const newAfterRotate = await fetch(`${srv.baseUrl}/signed-pdf/${rotated.token}`);
     assert.equal(newAfterRotate.status, 200);

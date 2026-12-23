@@ -98,9 +98,14 @@ async function main() {
       by: 'seed',
     });
 
+    const sentMarkup = SAMPLE_MARKUP
+      .replace('title="Brand & Website Strategy"', 'title="Quarterly Advisory Retainer"')
+      .replace('client="Ada Example"', 'client="Example Co"')
+      .replaceAll('Ada Example', 'Example Co');
+
     const sent = ctx.services.proposals.createDraft({
       title: 'Quarterly Advisory Retainer — Example Co',
-      markup: SAMPLE_MARKUP.replace('Ada Example', 'Example Co'),
+      markup: sentMarkup,
       by: 'seed',
     });
 

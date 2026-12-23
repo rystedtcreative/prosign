@@ -114,12 +114,12 @@ function createApp({ env = process.env, rootDir = __dirname, pdfRenderer = null 
 
   // Public signer, review, and executed PDF routes
   app.use('/sign', createSignRouter({ db, config, rateLimiter, proposals, plans, consent, storage, mailer, pdf }));
-  app.use('/review', createReviewRouter({ db, config, proposals }));
+  app.use('/review', createReviewRouter({ db, config, proposals, storage, consent }));
   app.use('/signed-pdf', createSignedPdfRouter({ db, config, storage, pdf, consent }));
 
   // Admin routes with SQLite-backed sessions
   app.use('/admin', createSessionMiddleware({ db, config }));
-  app.use('/admin', createAdminRouter({ db, config, rateLimiter, proposals, inviter, reviewer, pdf, storage, consent }));
+  app.use('/admin', createAdminRouter({ db, config, rateLimiter, proposals, inviter, reviewer, pdf, storage, consent, mailer }));
 
   // 404 fallback
   app.use((req, res) => {
