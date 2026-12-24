@@ -47,14 +47,14 @@ Paste the generated lines into your untracked `.env` file. Save the plain operat
 Required production variables in `.env` (ProSign refuses to boot if any are missing, malformed, still use placeholders, or still use development defaults such as `MAIL_MODE=capture`, localhost `APP_URL`, `ORG_NAME=Example Studio`, or `example.com` / `.example` mail identities):
 
 - `NODE_ENV=production`
-- `APP_URL` — your public HTTPS origin, e.g. `https://sign.yourfirm.example` (HTTPS enables `Secure` session cookies automatically)
+- `APP_URL` — your public HTTPS origin, e.g. `https://sign.yourfirm.com` (HTTPS enables `Secure` session cookies automatically; production refuses localhost, loopback, `example.com`, and `.example`)
 - `ORG_NAME` — your firm's display name
 - `ADMIN_PASSWORD` — single-quoted bcrypt hash (`'$2b$12$...'`) from `setup-secrets.js`
 - `ADMIN_TOTP_SECRET` — Base32 TOTP secret from `setup-secrets.js`
 - `SESSION_SECRET` — 64-char random hex (distinct from `HASH_SECRET`)
 - `HASH_SECRET` — 64-char random hex (distinct from `SESSION_SECRET`)
 - `MAIL_MODE=smtp`
-- `MAIL_FROM` — e.g. `"Your Firm <proposals@yourfirm.example>"`
+- `MAIL_FROM` — e.g. `"Your Firm <proposals@yourfirm.com>"` (production refuses `example.com` / `.example` mail identities)
 - `MAIL_NOTIFY` — internal operator email that receives signed-proposal alerts
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`
 
@@ -115,7 +115,7 @@ Configure your AI client on the operator's machine to launch:
 
 - Command: `node /path/to/prosign/mcp/server.js`
 - Environment variables (supplied by your local MCP client config — never commit or print them):
-  - `SIGN_API_BASE` — your firm's ProSign URL, e.g. `https://sign.yourfirm.example`
+  - `SIGN_API_BASE` — your firm's ProSign URL, e.g. `https://sign.yourfirm.com`
   - `SIGN_API_KEY` — either `SIGN_API_KEY_READ` (read-only: list and get) or `SIGN_API_KEY_WRITE` (adds draft creation, mark lost, reopen, and preview-then-confirm remind)
   - `SIGN_API_SCOPE` — `read` or `write` (matching the key)
 

@@ -173,7 +173,7 @@ Connect any MCP-capable AI client using stdio transport:
       "command": "node",
       "args": ["/path/to/prosign/mcp/server.js"],
       "env": {
-        "SIGN_API_BASE": "https://sign.example.com",
+        "SIGN_API_BASE": "https://sign.yourfirm.com",
         "SIGN_API_KEY": "your-read-or-write-api-key",
         "SIGN_API_SCOPE": "write"
       }
