@@ -1,7 +1,7 @@
 'use strict';
 
 const { ApiError } = require('./api-error');
-const { validateMarkup, parseMarkup, extractMeta } = require('./parser');
+const { validateMarkup, parseMarkup, extractMeta, computeSelectionBaseCents } = require('./parser');
 const { renderBlocks } = require('./renderer');
 const { sha256, buildEvidencePayload, verifyEvidence } = require('./hash');
 const { withTransaction } = require('../db/database');
@@ -106,12 +106,34 @@ function lostFieldsFor(row) {
   };
 }
 
+function parseJsonSafe(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function selectedAmountFromSignerRow(row) {
+  if (!row) return null;
+  const plan = parseJsonSafe(row.payment_plan_json, null);
+  if (plan && Number.isFinite(Number(plan.base_cents))) {
+    return Number(plan.base_cents);
+  }
+  return null;
+}
+
 function toSummary(row) {
   return {
     id: row.id,
     title: row.title,
     client_name: row.client_name || null,
     amount_cents: row.amount_cents !== null && row.amount_cents !== undefined ? Number(row.amount_cents) : null,
+    selected_amount_cents:
+      row.selected_amount_cents !== null && row.selected_amount_cents !== undefined
+        ? Number(row.selected_amount_cents)
+        : null,
     status: row.status,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -490,7 +512,35 @@ class ProposalService {
       )
       .get(proposalId);
     if (!row) return null;
-    return toSummary(row);
+    return this.withSelectedAmount(toSummary(row));
+  }
+
+  selectedAmountCentsForProposal(proposalId) {
+    const signer = this.db
+      .prepare(
+        `SELECT payment_plan_json, selected_options_json
+         FROM signers
+         WHERE proposal_id = ? AND signed_at IS NOT NULL
+         ORDER BY signed_at ASC, id ASC
+         LIMIT 1`
+      )
+      .get(proposalId);
+    const fromPlan = selectedAmountFromSignerRow(signer);
+    if (fromPlan !== null) return fromPlan;
+    if (!signer) return null;
+    const proposal = this.db.prepare('SELECT content_markup FROM proposals WHERE id = ?').get(proposalId);
+    if (!proposal) return null;
+    const selected = parseJsonSafe(signer.selected_options_json, []);
+    const blocks = parseMarkup(proposal.content_markup);
+    return computeSelectionBaseCents(blocks, selected).baseCents;
+  }
+
+  withSelectedAmount(summary) {
+    if (!summary) return summary;
+    return {
+      ...summary,
+      selected_amount_cents: this.selectedAmountCentsForProposal(summary.id),
+    };
   }
 
   /**
@@ -543,18 +593,19 @@ class ProposalService {
          WHERE status IN ('sent', 'viewed')`
       )
       .get();
-    const signedRow = this.db
-      .prepare(
-        `SELECT COUNT(*) AS signed_count, COALESCE(SUM(amount_cents), 0) AS signed_cents
-         FROM proposals
-         WHERE status = 'signed'`
-      )
-      .get();
+    const signedRows = this.db
+      .prepare(`SELECT id, amount_cents FROM proposals WHERE status = 'signed'`)
+      .all();
+    let signedCents = 0;
+    for (const signed of signedRows) {
+      const selected = this.selectedAmountCentsForProposal(signed.id);
+      signedCents += selected !== null ? selected : Number(signed.amount_cents || 0);
+    }
     return {
       open_count: Number(row.open_count || 0),
       open_cents: Number(row.open_cents || 0),
-      signed_count: Number(signedRow.signed_count || 0),
-      signed_cents: Number(signedRow.signed_cents || 0),
+      signed_count: signedRows.length,
+      signed_cents: signedCents,
     };
   }
 
@@ -707,7 +758,7 @@ class ProposalService {
 
     const rows = this.db.prepare(sql).all(...params, limit, offset);
     return {
-      proposals: rows.map(toSummary),
+      proposals: rows.map((row) => this.withSelectedAmount(toSummary(row))),
       total: Number(totalRow ? totalRow.total : rows.length),
       limit,
       offset,

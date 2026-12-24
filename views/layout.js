@@ -62,7 +62,9 @@ function brandMarkHtml(config) {
   </span>`;
 }
 
-function renderAdminShell({ config, title, csrfToken, bodyHtml, scripts = [], flash = null }) {
+function renderAdminShell({ config, title, csrfToken, bodyHtml, scripts = [], flash = null, showCapturedMail = null }) {
+  const capturedMailVisible =
+    showCapturedMail === null ? Boolean(config && config.mailMode === 'capture' && !config.isProd) : Boolean(showCapturedMail);
   const flashHtml = flash
     ? `<div class="alert alert--${esc(flash.type || 'info')}" role="status">${esc(flash.message)}</div>`
     : '';
@@ -87,6 +89,7 @@ function renderAdminShell({ config, title, csrfToken, bodyHtml, scripts = [], fl
       <nav class="admin-nav" aria-label="Admin navigation">
         <a href="/admin" class="admin-nav__link">Proposals</a>
         <a href="/admin/proposals/new" class="btn btn--primary btn--sm">New Proposal</a>
+        ${capturedMailVisible ? '<a href="/admin/captured-mail" class="admin-nav__link">Captured Mail</a>' : ''}
         <a href="/admin/totp-setup" class="admin-nav__link">2FA</a>
         <form method="POST" action="/admin/logout" class="admin-nav__logout">
           <input type="hidden" name="_csrf" value="${esc(csrfToken || '')}">

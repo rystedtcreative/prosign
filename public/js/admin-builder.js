@@ -20,20 +20,47 @@
   const refreshPreviewBtn = document.getElementById('builder-refresh-preview');
 
   let activeTab = 'visual';
-  let blocks = Array.isArray(state.blocks) && state.blocks.length > 0 ? state.blocks : defaultBlocks();
   let previewTimer = null;
+  let heroTitleLocked = false;
+
+  function heroTitleFromInternal() {
+    return titleInput && titleInput.value.trim() ? titleInput.value.trim() : '';
+  }
 
   function defaultBlocks() {
     return [
-      { type: 'hero', title: 'Project Proposal', client: 'Client Name', date: new Date().toISOString().slice(0, 10) },
+      { type: 'hero', title: heroTitleFromInternal(), client: 'Client Name', date: new Date().toISOString().slice(0, 10) },
       { type: 'section', heading: 'Overview' },
       { type: 'text', body: 'Describe the goals, approach, and expected outcomes for this engagement.' },
       { type: 'deliverables', heading: 'Deliverables', items: ['Discovery and scope plan', 'Implementation and review'] },
       { type: 'timeline', heading: 'Timeline', steps: [{ label: 'Phase 1: Discovery', duration: 'Week 1' }, { label: 'Phase 2: Delivery', duration: 'Weeks 2-4' }] },
-      { type: 'pricing', heading: 'Investment', rows: [{ label: 'Core Engagement', amount: '$4,000' }], total: { label: 'Total Investment', amount: '$4,000' } },
+      {
+        type: 'options',
+        heading: 'Scope Options',
+        items: [
+          { name: 'Core Engagement', price: '$4,000', featured: true, tags: [], body: 'Primary scope for this proposal.' },
+          { name: 'Optional Add-On', price: '$1,000', featured: false, tags: ['optional'], body: 'Optional extra work the client can include.' },
+        ],
+      },
+      { type: 'paymentplan' },
       { type: 'agreement', heading: 'Terms', body: 'Replace this placeholder paragraph with your firm’s agreement terms.' },
       { type: 'signature', label: 'Authorized Signature' },
     ];
+  }
+
+  let blocks = Array.isArray(state.blocks) && state.blocks.length > 0 ? state.blocks : defaultBlocks();
+  if (state.mode === 'edit') {
+    const existingHero = blocks.find((b) => b.type === 'hero');
+    if (existingHero && String(existingHero.title || '') !== String(state.title || '')) {
+      heroTitleLocked = true;
+    }
+  }
+
+  function syncHeroTitleFromInternal() {
+    if (heroTitleLocked) return;
+    const hero = blocks.find((b) => b.type === 'hero');
+    if (!hero) return;
+    hero.title = heroTitleFromInternal();
   }
 
   function showError(msg) {
@@ -120,7 +147,12 @@
 
     switch (block.type) {
       case 'hero':
-        body.appendChild(labeledInput('Hero Title', block.title || '', (v) => (block.title = v)));
+        body.appendChild(
+          labeledInput('Hero Title', block.title || '', (v) => {
+            block.title = v;
+            heroTitleLocked = true;
+          })
+        );
         body.appendChild(labeledInput('Client Name', block.client || '', (v) => (block.client = v)));
         body.appendChild(labeledInput('Date', block.date || '', (v) => (block.date = v), { placeholder: 'YYYY-MM-DD' }));
         break;
@@ -405,6 +437,15 @@
     });
   }
 
+  if (titleInput) {
+    titleInput.addEventListener('input', () => {
+      if (activeTab === 'visual') {
+        syncHeroTitleFromInternal();
+        renderBlocksUI();
+      }
+      schedulePreview();
+    });
+  }
   if (markupTextarea) {
     markupTextarea.addEventListener('input', schedulePreview);
   }

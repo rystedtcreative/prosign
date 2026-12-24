@@ -1,7 +1,7 @@
 'use strict';
 
-const { isOptionalOption, isRecurringOption, parseAmountCents } = require('./parser');
-const { formatCents } = require('./plans');
+const { isOptionalOption, isRecurringOption, parseAmountCents, collectOptionItems, extractMeta } = require('./parser');
+const { formatCents, calculatePlan } = require('./plans');
 
 function esc(str) {
   return String(str || '')
@@ -96,8 +96,54 @@ function renderTimeline(block) {
 </div>`;
 }
 
+function defaultSelectedOptionState(items) {
+  let sum = 0;
+  const recurring = [];
+  for (const item of items || []) {
+    if (isOptionalOption(item)) continue;
+    if (isRecurringOption(item)) {
+      recurring.push(`${item.name} (${item.price})`);
+      continue;
+    }
+    const cents = parseAmountCents(item.price);
+    if (cents !== null) sum += cents;
+  }
+  let label = formatCents(sum);
+  if (recurring.length > 0) {
+    label += ` + ${recurring.join(', ')}`;
+  }
+  return { baseCents: sum, label };
+}
+
+function defaultPlanSummaryText(plans, baseCents) {
+  const planList = Array.isArray(plans) && plans.length ? plans : [{ id: 'full', label: 'Pay in Full', fee: 0, months: 0 }];
+  try {
+    const computed = calculatePlan({ baseCents, planId: planList[0].id, plans: planList });
+    let text = `${computed.plan_label}: Total ${formatCents(computed.total_cents)}`;
+    if (computed.fee_cents > 0) {
+      text += ` (includes ${formatCents(computed.fee_cents)} plan fee)`;
+    }
+    if (computed.months > 0 && computed.per_month_cents > 0) {
+      text += ` — ${computed.months} monthly payments of ${formatCents(computed.per_month_cents)}`;
+    }
+    return text;
+  } catch {
+    return '';
+  }
+}
+
+function defaultPreviewBaseCents(blocks) {
+  const items = collectOptionItems(blocks);
+  if (items.length > 0) {
+    return defaultSelectedOptionState(items).baseCents;
+  }
+  const meta = extractMeta(blocks);
+  return meta.amount_cents || 0;
+}
+
 function renderOptions(block, { proposalId = 'draft' } = {}) {
   const heading = block.heading ? `<h3 class="prop-block-heading">${esc(block.heading)}</h3>\n  ` : '';
+  const selectedTotal = defaultSelectedOptionState(block.items).label;
   const cards = (block.items || [])
     .map((item) => {
       const optional = isOptionalOption(item);
@@ -141,7 +187,7 @@ function renderOptions(block, { proposalId = 'draft' } = {}) {
   </div>
   <div class="prop-options__total" aria-live="polite">
     <span class="prop-options__total-label">Selected Total</span>
-    <span class="prop-options__total-value" data-options-total>—</span>
+    <span class="prop-options__total-value" data-options-total>${esc(selectedTotal)}</span>
   </div>
 </div>`;
 }
@@ -184,8 +230,9 @@ function renderAgreement(block) {
 </div>`;
 }
 
-function renderPaymentPlan(plans) {
+function renderPaymentPlan(plans, { baseCents = 0 } = {}) {
   const planList = Array.isArray(plans) && plans.length ? plans : [{ id: 'full', label: 'Pay in Full', fee: 0, months: 0, description: '' }];
+  const summaryText = defaultPlanSummaryText(planList, baseCents);
   const cards = planList
     .map((p, idx) => {
       const selected = idx === 0;
@@ -216,7 +263,7 @@ function renderPaymentPlan(plans) {
   <div class="prop-plan-grid" role="radiogroup" aria-label="Payment plan">
     ${cards}
   </div>
-  <div class="prop-plan-summary" data-plan-summary aria-live="polite"></div>
+  <div class="prop-plan-summary" data-plan-summary aria-live="polite">${esc(summaryText)}</div>
 </div>`;
 }
 
@@ -285,6 +332,7 @@ function renderSignature(block, { consent } = {}) {
  */
 function renderBlocks(blocks, { proposalId = 'draft', plans = [], consent = null } = {}) {
   const parts = [];
+  const previewBaseCents = defaultPreviewBaseCents(blocks);
   for (const block of blocks || []) {
     switch (block.type) {
       case 'hero':
@@ -315,7 +363,7 @@ function renderBlocks(blocks, { proposalId = 'draft', plans = [], consent = null
         parts.push(renderAgreement(block));
         break;
       case 'paymentplan':
-        parts.push(renderPaymentPlan(plans));
+        parts.push(renderPaymentPlan(plans, { baseCents: previewBaseCents }));
         break;
       case 'signature':
         parts.push(renderSignature(block, { consent }));
@@ -465,4 +513,5 @@ module.exports = {
   renderBlocks,
   findDivBlockBounds,
   renderStaticProposalBody,
+  defaultSelectedOptionState,
 };

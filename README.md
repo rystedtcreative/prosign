@@ -76,7 +76,8 @@ Requires **Node.js 24+** (uses built-in `node:sqlite`).
 ```bash
 npm install
 cp .env.example .env
-# Generate secrets and set MAIL_MODE=capture and NODE_ENV=development in .env
+# Generate secrets and set MAIL_MODE=capture, NODE_ENV=development, and DATA_DIR=./data in .env
+# Optional: set CHROME_PATH to a non-Snap Chrome/Chromium binary to enable executed PDFs
 node scripts/setup-secrets.js --org "Example Studio"
 # Seed fake "Example Studio / Ada Example" data (development only)
 npm run seed
@@ -84,7 +85,9 @@ npm run seed
 npm run dev
 ```
 
-In `MAIL_MODE=capture`, no real emails are sent — messages are appended as JSONL records in `./data/mail/captured-mail.jsonl`. You can also start Mailpit with `docker compose --profile dev up -d` (set `SMTP_HOST=127.0.0.1` when running `npm run dev` on the host, or `SMTP_HOST=mailpit` when running `app` inside Docker Compose, with `SMTP_PORT=1025`).
+`.env.example` defaults `DATA_DIR=/data` for Docker. For local development without Docker, set `DATA_DIR=./data` so SQLite, signatures, and captured mail stay in the project folder. Set `CHROME_PATH` (for example `/usr/bin/google-chrome` or `/usr/bin/chromium`) when you want server-side executed PDFs.
+
+In `MAIL_MODE=capture`, no real emails are sent — messages are appended as JSONL records in `./data/mail/captured-mail.jsonl`. After signing in, open `/admin/captured-mail` to read those messages in the browser. The capture viewer is available only when `MAIL_MODE=capture` and `NODE_ENV` is not `production`. You can also start Mailpit with `docker compose --profile dev up -d` (set `SMTP_HOST=127.0.0.1` when running `npm run dev` on the host, or `SMTP_HOST=mailpit` when running `app` inside Docker Compose, with `SMTP_PORT=1025`).
 
 ---
 
