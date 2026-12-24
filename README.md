@@ -13,6 +13,11 @@ ProSign is for a studio, consultancy, or small advisory that sends proposals whe
 **ProSign is:**
 - Single-firm, single-operator, self-hosted (one Node 24 process, one SQLite file via built-in `node:sqlite`, local disk storage, and standard SMTP).
 - **Proposal-native:** Build proposals in the admin visual builder (or ProSign block markup), send personal links, let the client toggle option cards and pick a payment plan (computed strictly server-side), draw a signature, accept two explicit consent gates, and seal the frozen record with an HMAC-SHA256 evidence digest and audit log.
+
+![Signer invite page with option cards and a server-computed selected total](docs/screenshots/signer-invite.png)
+
+*Client invite page for the seeded Example Studio proposal, with selectable options and payment plan.*
+
 - **Agent-safe by design:** Includes a Bearer HTTP API and stdio MCP server that can list/get proposals, create **drafts only**, mark lost/reopen, and send reminders **only after a two-step preview + human confirmation**. Neither the API nor MCP can ever send a first invite or mint/read signing URLs.
 
 **ProSign is NOT:**
@@ -26,12 +31,36 @@ ProSign is for a studio, consultancy, or small advisory that sends proposals whe
 ## Key Features
 
 - **Visual Proposal Builder + Advanced Markup:** Author drafts using structured form sections (hero, sections, text, callouts, deliverables, timeline, selectable option cards, pricing tables, agreement terms, payment plan picker, signature block) with live server-escaped preview, or switch seamlessly to the Advanced Markup editor. Both round-trip the exact same document.
+
+![Proposal builder with live preview and computed selected total](docs/screenshots/proposal-builder.png)
+
+*Visual builder for the seeded Ada Example draft, with live preview Selected Total `$4,500 + Monthly Maintenance Plan ($350/mo)`.*
+
 - **Document Freezing:** The proposal markup and rendered HTML are frozen with a SHA-256 hash when the first invite is sent. Editing a sent/viewed/signed proposal returns `409 Conflict` — duplicate into a new draft to make revisions.
 - **Hash-Only Capability Links & Automatic Rotation:** Invite, review, remind-confirm, and executed-PDF tokens are 256-bit random values stored strictly as SHA-256 hashes. Every reminder mints a fresh invite token and immediately invalidates the old link. Executed-PDF links can be rotated on demand.
 - **Server-Computed Options & Payment Plans:** Option totals and installment math (`config/plans.json`) are always recomputed on the server from the frozen markup—browser-submitted amounts are ignored.
 - **E-Sign Audit Trail & Tamper-Evident HMAC:** Records UTC timestamps, IP (honoring opt-in `TRUST_PROXY`), User-Agent, consent version + SHA-256, frozen HTML SHA-256, signature PNG SHA-256, selected options, and server-computed plan in an HMAC-SHA256 digest verifiable from `/admin`.
+
+![Executed signed proposal with signed banner](docs/screenshots/signed-proposal.png)
+
+*Signed copy of the seeded Quarterly Advisory Retainer after Ada Example executed it.*
+
+![Admin signed proposal detail with evidence HMAC](docs/screenshots/admin-signed.png)
+
+*Admin detail for the signed proposal, including selected total and evidence HMAC.*
+
 - **Read-Only Reviewer Links:** Share proposals with stakeholders who can read but cannot select options or sign.
+
+![Read-only reviewer view of a proposal](docs/screenshots/reviewer-view.png)
+
+*Read-only review copy shared with Riley Reviewer; signing is disabled on this link.*
+
 - **Pipeline Management:** Track `draft`, `sent`, `viewed`, `signed`, `expired`, and `lost` (with 5 structured reasons + reopen). Lost proposals can still be signed (clearing lost state and logging `lost_cleared_on_sign`). Draft-only delete protects sent/signed records.
+
+![Admin proposal list with signed and viewed proposals](docs/screenshots/admin-proposals.png)
+
+*Operator pipeline list for Example Studio, showing signed and viewed seed proposals.*
+
 - **Print & Optional Server-Side PDF:** Clean `@media print` stylesheet works everywhere with zero browser dependencies. Set `CHROME_PATH` to a non-Snap Chrome/Chromium binary to enable cached, rotatable executed PDFs at `/signed-pdf/:token`.
 - **Operator Security:** bcrypt password + RFC 6238 TOTP with replay protection, SQLite-backed sessions (persist across restarts), strict CSRF tokens on every admin action, fail-closed SQLite rate limits, and strict CSP (`default-src 'self'`).
 
@@ -63,6 +92,10 @@ ProSign is for a studio, consultancy, or small advisory that sends proposals whe
 4. **Sign in:**
    Open `https://your-domain/admin/login`, sign in with your password and 6-digit authenticator code, and create your first proposal draft! (You can revisit `/admin/totp-setup` anytime after signing in to display the QR code for a backup device.)
 
+![Operator sign-in screen](docs/screenshots/admin-login.png)
+
+*Operator sign-in for the Example Studio local instance.*
+
 > **Setting up with your firm's AI agent?** Point your agent at [AGENTS.md](AGENTS.md) — it is a dedicated runbook solely for installing and configuring your firm's ProSign server.
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for reverse proxy configs (Caddy / Nginx), `TRUST_PROXY` settings, file permissions, Chrome PDF setup, and SQLite backup commands.
@@ -88,6 +121,10 @@ npm run dev
 `.env.example` defaults `DATA_DIR=/data` for Docker. For local development without Docker, set `DATA_DIR=./data` so SQLite, signatures, and captured mail stay in the project folder. Set `CHROME_PATH` (for example `/usr/bin/google-chrome` or `/usr/bin/chromium`) when you want server-side executed PDFs.
 
 In `MAIL_MODE=capture`, no real emails are sent — messages are appended as JSONL records in `./data/mail/captured-mail.jsonl`. After signing in, open `/admin/captured-mail` to read those messages in the browser. The capture viewer is available only when `MAIL_MODE=capture` and `NODE_ENV` is not `production`. You can also start Mailpit with `docker compose --profile dev up -d` (set `SMTP_HOST=127.0.0.1` when running `npm run dev` on the host, or `SMTP_HOST=mailpit` when running `app` inside Docker Compose, with `SMTP_PORT=1025`).
+
+![Captured mail viewer with invite links redacted](docs/screenshots/captured-mail.png)
+
+*Local captured-mail inbox for Example Studio; personal links are redacted in this screenshot.*
 
 ---
 
