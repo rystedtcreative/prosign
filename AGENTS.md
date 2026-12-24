@@ -44,7 +44,7 @@ docker compose run --rm --no-deps app node scripts/setup-secrets.js --org "Your 
 
 Paste the generated lines into your untracked `.env` file. Save the plain operator password in your firm's password manager and **import the printed `otpauth://` URI or terminal QR code into your authenticator app before your first login** (production enforces 2FA on first sign-in).
 
-Required production variables in `.env` (ProSign refuses to boot if any are missing, malformed, or still use placeholders):
+Required production variables in `.env` (ProSign refuses to boot if any are missing, malformed, still use placeholders, or still use development defaults such as `MAIL_MODE=capture`, localhost `APP_URL`, `ORG_NAME=Example Studio`, or `example.com` / `.example` mail identities):
 
 - `NODE_ENV=production`
 - `APP_URL` — your public HTTPS origin, e.g. `https://sign.yourfirm.example` (HTTPS enables `Secure` session cookies automatically)

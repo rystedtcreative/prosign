@@ -15,7 +15,7 @@
     "setup:secrets": "node scripts/setup-secrets.js",
     "mcp": "node mcp/server.js",
     "test": "node --test test/*.test.js",
-    "test:scrub": "node scripts/scrub-check.js"
+    "test:scrub": "node scripts/scrub-check.js --public-release"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

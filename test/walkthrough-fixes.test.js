@@ -270,8 +270,13 @@ test('capture-mail viewer is available to the operator in capture mode and hidde
   const prodSrv = await startTestServer({
     envOverrides: {
       NODE_ENV: 'production',
-      MAIL_MODE: 'capture',
-      APP_URL: 'http://127.0.0.1:3000',
+      MAIL_MODE: 'smtp',
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: '1025',
+      APP_URL: 'https://sign.northwind.test',
+      ORG_NAME: 'Northwind Advisory',
+      MAIL_FROM: 'Northwind Advisory <proposals@northwind.test>',
+      MAIL_NOTIFY: 'operator@northwind.test',
     },
   });
   try {

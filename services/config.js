@@ -41,6 +41,45 @@ function validateAccentColor(value) {
   return v;
 }
 
+function hostnameFromAppUrl(appUrl) {
+  try {
+    return new URL(appUrl).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isLoopbackHostname(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0:0:0:0:0:0:0:1';
+}
+
+function isExampleHostname(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  if (!host) return false;
+  return (
+    host === 'example' ||
+    host === 'example.com' ||
+    host.endsWith('.example') ||
+    host.endsWith('.example.com')
+  );
+}
+
+function extractEmailAddresses(value) {
+  const text = String(value || '');
+  const matches = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi);
+  return matches ? matches.map((item) => item.toLowerCase()) : [];
+}
+
+function mailIdentityUsesExampleDomain(value) {
+  const emails = extractEmailAddresses(value);
+  if (emails.length === 0) {
+    const raw = String(value || '').trim().toLowerCase();
+    return raw.includes('example.com') || raw.includes('.example');
+  }
+  return emails.some((email) => isExampleHostname(email.split('@')[1] || ''));
+}
+
 function parseTrustProxy(raw) {
   const s = String(raw || '').trim().toLowerCase();
   if (s === '' || s === 'false' || s === '0') {
@@ -77,12 +116,19 @@ function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) {
 
   const appUrlRaw = (env.APP_URL || '').trim().replace(/\/+$/, '');
   if (!appUrlRaw) {
-    errors.push('APP_URL is required (e.g., https://sign.example.com or http://localhost:3000).');
+    errors.push('APP_URL is required (e.g., https://sign.yourfirm.com or http://localhost:3000).');
   } else {
     try {
       const parsed = new URL(appUrlRaw);
       if (!['http:', 'https:'].includes(parsed.protocol)) {
         errors.push('APP_URL must use http:// or https://.');
+      } else if (isProd) {
+        const host = hostnameFromAppUrl(appUrlRaw);
+        if (isLoopbackHostname(host)) {
+          errors.push('APP_URL must not point to localhost or loopback when NODE_ENV=production.');
+        } else if (isExampleHostname(host)) {
+          errors.push('APP_URL must not use an example domain (example.com or .example) when NODE_ENV=production.');
+        }
       }
     } catch {
       errors.push('APP_URL must be a valid URL.');
@@ -93,6 +139,8 @@ function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) {
   const orgName = (env.ORG_NAME || '').trim();
   if (!orgName) {
     errors.push('ORG_NAME is required.');
+  } else if (isProd && orgName.toLowerCase() === 'example studio') {
+    errors.push('ORG_NAME must be your firm name when NODE_ENV=production; "Example Studio" is a development placeholder.');
   }
 
   let accentColor = '#1e3a5f';
@@ -137,17 +185,27 @@ function loadConfig(env = process.env, { rootDir = process.cwd() } = {}) {
   const mailMode = (env.MAIL_MODE || (isProd ? 'smtp' : 'capture')).trim().toLowerCase();
   if (!['smtp', 'capture'].includes(mailMode)) {
     errors.push(`MAIL_MODE must be "smtp" or "capture" (received "${mailMode}").`);
+  } else if (isProd && mailMode === 'capture') {
+    errors.push('MAIL_MODE=capture is not allowed when NODE_ENV=production. Set MAIL_MODE=smtp.');
   }
 
   const mailFrom = (env.MAIL_FROM || '').trim();
   const mailNotify = (env.MAIL_NOTIFY || '').trim();
-  const mailReplyTo = (env.MAIL_REPLY_TO || '').trim() || mailNotify;
+  const mailReplyToRaw = (env.MAIL_REPLY_TO || '').trim();
+  const mailReplyTo = mailReplyToRaw || mailNotify;
 
   if (!mailFrom || isPlaceholder(mailFrom)) {
     errors.push('MAIL_FROM is required.');
+  } else if (isProd && mailIdentityUsesExampleDomain(mailFrom)) {
+    errors.push('MAIL_FROM must not use example.com or .example when NODE_ENV=production.');
   }
   if (!mailNotify || isPlaceholder(mailNotify)) {
     errors.push('MAIL_NOTIFY is required.');
+  } else if (isProd && mailIdentityUsesExampleDomain(mailNotify)) {
+    errors.push('MAIL_NOTIFY must not use example.com or .example when NODE_ENV=production.');
+  }
+  if (mailReplyToRaw && isProd && mailIdentityUsesExampleDomain(mailReplyToRaw)) {
+    errors.push('MAIL_REPLY_TO must not use example.com or .example when NODE_ENV=production.');
   }
 
   const smtpHost = (env.SMTP_HOST || '').trim();
@@ -250,4 +308,7 @@ module.exports = {
   isValidBase32,
   validateAccentColor,
   parseTrustProxy,
+  isLoopbackHostname,
+  isExampleHostname,
+  mailIdentityUsesExampleDomain,
 };

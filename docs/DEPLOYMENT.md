@@ -7,7 +7,7 @@ This guide walks a firm through running ProSign on a single Linux server (VPS or
 ## 1. Prerequisites
 
 - A Linux server with Docker Engine and Docker Compose v2.
-- A domain or subdomain pointing to the server (for example `sign.example.com`).
+- A domain or subdomain pointing to the server (for example `sign.yourfirm.com`).
 - An SMTP account for transactional email (any standard SMTP provider).
 - A reverse proxy on the host for TLS termination (Caddy or Nginx).
 
@@ -31,11 +31,11 @@ docker compose run --rm --no-deps app node scripts/setup-secrets.js --org "Your 
 
 Edit `.env` and fill in:
 - `NODE_ENV=production`
-- `APP_URL=https://sign.example.com`
+- `APP_URL=https://sign.yourfirm.com` (production refuses localhost, loopback, `example.com`, and `.example`)
 - `TRUST_PROXY=loopback,uniquelocal` (when running ProSign in Docker Compose behind same-host Caddy/Nginx, so real signer IPs are preserved across Docker's private bridge network; use `TRUST_PROXY=loopback` if running Node directly on the host)
-- `ORG_NAME="Your Firm Name"`
+- `ORG_NAME="Your Firm Name"` (production refuses an empty name and the development placeholder `Example Studio`)
 - `ADMIN_PASSWORD` (keep single quotes `'$2b$12$...'` in Docker Compose `.env`), `ADMIN_TOTP_SECRET`, `SESSION_SECRET`, `HASH_SECRET`
-- `MAIL_MODE=smtp`, `MAIL_FROM`, `MAIL_NOTIFY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`
+- `MAIL_MODE=smtp` (production refuses `MAIL_MODE=capture`), `MAIL_FROM`, `MAIL_NOTIFY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`. Production also refuses `example.com` / `.example` mail identities.
 - Optional: `SIGN_API_KEY_READ` and `SIGN_API_KEY_WRITE`
 
 Save the plain operator password in your password manager and scan the terminal QR code (or import the `otpauth://` URI) printed by `setup-secrets.js` into your authenticator app before your first login.
@@ -75,7 +75,7 @@ And set `BRAND_LOGO_PATH=/app/config/brand/custom-logo.svg` in `.env`.
 ### Option A: Caddy (Automatic HTTPS)
 
 ```caddyfile
-sign.example.com {
+sign.yourfirm.com {
     reverse_proxy 127.0.0.1:3000
 }
 ```
@@ -85,7 +85,7 @@ sign.example.com {
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name sign.example.com;
+    server_name sign.yourfirm.com;
 
     # Configure your TLS certificates here
 

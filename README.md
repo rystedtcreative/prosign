@@ -4,7 +4,7 @@
 
 ProSign is for a studio, consultancy, or small advisory that sends proposals where the client's **option selections** and **payment plan choice** belong inside the signed agreement itself—on a server the firm owns, with a verifiable audit trail and an agent-safe API/MCP server.
 
-> **Not legal advice.** ProSign ships with obvious placeholder legal disclosure text in `config/consent.md`. Have your firm's counsel replace it outside the repository before using ProSign for binding agreements. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries and what ProSign is not.
+> **Not legal advice.** ProSign ships with obvious placeholder legal disclosure text in `config/consent.md`. Have your firm's counsel replace it outside the repository before using ProSign for binding agreements. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries and what ProSign is not. Report suspected vulnerabilities privately via [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -81,7 +81,7 @@ ProSign is for a studio, consultancy, or small advisory that sends proposals whe
    docker compose build
    docker compose run --rm --no-deps app node scripts/setup-secrets.js --org "Your Firm Name"
    ```
-   Copy the generated values into `.env` (keeping single quotes around `ADMIN_PASSWORD='$2b$12$...'`), scan the printed terminal QR code (or import the `otpauth://` URI) into your authenticator app **before your first login**, and fill in `APP_URL`, `ORG_NAME`, `TRUST_PROXY=loopback,uniquelocal`, `MAIL_MODE=smtp`, `MAIL_FROM`, `MAIL_NOTIFY`, and your `SMTP_*` settings.
+   Copy the generated values into `.env` (keeping single quotes around `ADMIN_PASSWORD='$2b$12$...'`), scan the printed terminal QR code (or import the `otpauth://` URI) into your authenticator app **before your first login**, and fill in `NODE_ENV=production`, `APP_URL` (your real public origin, not localhost or an example domain), `ORG_NAME` (your firm name, not `Example Studio`), `TRUST_PROXY=loopback,uniquelocal`, `MAIL_MODE=smtp`, `MAIL_FROM`, `MAIL_NOTIFY`, and your `SMTP_*` settings. Production refuses to boot with capture mail, localhost/example URLs, or example mail identities.
 
 3. **Start ProSign:**
    ```bash
@@ -191,6 +191,7 @@ Connect any MCP-capable AI client using stdio transport:
 ## Security & Backups Summary
 
 - **Threat model & limits:** Read [THREAT_MODEL.md](THREAT_MODEL.md).
+- **Vulnerability reports:** Read [SECURITY.md](SECURITY.md) and use GitHub private vulnerability reporting.
 - **File modes:** Keep `.env` and `/data/app.sqlite` readable/writable by owner only (`chmod 600`).
 - **Backups:** Back up `/data` (`app.sqlite` via SQLite online backup `.backup` or while stopped, plus `/data/files`). Encrypt backups before storing off-host. ProSign intentionally does not ship vendor-specific backup scripts.
 
@@ -203,11 +204,12 @@ Connect any MCP-capable AI client using stdio transport:
   ```bash
   npm test
   npm run test:scrub
+  node scripts/scrub-check.js --public-release
   ```
 - **Scope guardrails:** Keep ProSign focused on single-firm proposal signing. Do not introduce payment capture, multi-tenant auth, raw HTML blocks, external font/icon CDNs, or vendor-locked mail/storage SDKs in core.
 - **Release checklist:** Before cutting a public tag:
   1. Ensure `npm test` passes cleanly on Node 24 with zero network calls.
-  2. Run `node scripts/scrub-check.js --public-release` and verify zero failures (no `.env`, no banned strings, no internal planning docs, compliant `AGENTS.md`).
+  2. Run `npm run test:scrub` (or `node scripts/scrub-check.js --public-release`) and verify zero failures (no `.env`, no banned strings, no internal planning docs, compliant `AGENTS.md`).
   3. Confirm `config/consent.md` and `config/plans.json` remain generic placeholders.
 
 ---

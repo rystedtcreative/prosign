@@ -11,15 +11,16 @@
  * 3. `AGENTS.md` strictly follows the firm-install-only runbook policy (no contributor,
  *    maintainer, test-suite, or release instructions).
  *
- * Pass `--public-release` before flipping the repository public to also fail if internal
- * planning documents remain in the tree.
+ * Public-release checks run by default, including a hard fail if internal
+ * planning documents remain in the tree. Pass `--public-release` explicitly
+ * in CI and `npm run test:scrub`; the flag is accepted for compatibility.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC_RELEASE = process.argv.includes('--public-release');
+const PUBLIC_RELEASE = true;
 
 // Decode private banlist entries from Base64 so this script contains zero literal private strings.
 const decode = (b64) => Buffer.from(b64, 'base64').toString('utf8');
@@ -93,14 +94,10 @@ function runScrubCheck({ rootDir = ROOT, publicRelease = PUBLIC_RELEASE } = {}) 
 
     if (SELF_FILES.has(rel)) continue;
 
-    // Internal planning doc check
+    // Internal planning doc check — always a public-release failure, and still
+    // scanned for banned firm strings if the file is present.
     if (rel === 'opensource-sign.plan.md') {
-      if (publicRelease) {
-        failures.push('Internal planning doc opensource-sign.plan.md must be removed before public release.');
-      } else {
-        notices.push('Pre-release notice: remove opensource-sign.plan.md before making repository public.');
-      }
-      continue;
+      failures.push('Internal planning doc opensource-sign.plan.md must be removed before public release.');
     }
 
     // Skip binary images

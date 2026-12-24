@@ -24,4 +24,4 @@ jobs:
         run: npm test
 
       - name: Run release scrub gate
-        run: npm run test:scrub
+        run: node scripts/scrub-check.js --public-release
