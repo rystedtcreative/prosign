@@ -1,4 +1,4 @@
-![ProSign. Let clients choose. Then let them sign.](docs/brand/readme-banner.svg)
+![ProSign. Let clients choose. Then let them sign.](docs/brand/banner-let-clients-choose.svg)
 
 # ProSign
 
