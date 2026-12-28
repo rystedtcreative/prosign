@@ -1,4 +1,4 @@
-![ProSign. Three options. One signed proposal.](docs/brand/readme-banner.svg)
+![ProSign. Let clients choose. Then let them sign.](docs/brand/readme-banner.svg)
 
 # ProSign
 
