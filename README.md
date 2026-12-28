@@ -1,3 +1,5 @@
+![ProSign. Three options. One signed proposal.](docs/brand/readme-banner.svg)
+
 # ProSign
 
 **Self-hosted proposal authoring and electronic signing for a single firm.**
