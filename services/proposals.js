@@ -1,7 +1,7 @@
 'use strict';
 
 const { ApiError } = require('./api-error');
-const { validateMarkup, parseMarkup, extractMeta, computeSelectionBaseCents } = require('./parser');
+const { VALID_BLOCKS_HINT, validateMarkup, parseMarkup, extractMeta, computeSelectionBaseCents } = require('./parser');
 const { renderBlocks } = require('./renderer');
 const { sha256, buildEvidencePayload, verifyEvidence } = require('./hash');
 const { withTransaction } = require('../db/database');
@@ -186,7 +186,7 @@ class ProposalService {
     const warnings = [];
     const blocks = parseMarkup(markup, { warnings });
     if (blocks.length === 0) {
-      throw new ApiError('invalid_markup', 'Proposal markup must contain at least one recognized block.', 422);
+      throw new ApiError('invalid_markup', `Proposal markup must contain at least one recognized block. ${VALID_BLOCKS_HINT}`, 422);
     }
     const meta = extractMeta(blocks);
     const html = renderBlocks(blocks, {
@@ -232,7 +232,7 @@ class ProposalService {
         metadata: { by },
       });
 
-      return this.getSummaryById(id);
+      return { ...this.getSummaryById(id), warnings: compiled.warnings };
     });
   }
 

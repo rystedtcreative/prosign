@@ -11,6 +11,7 @@
  */
 
 const readline = require('node:readline');
+const { MARKUP_BLOCKS, MARKUP_GUIDE } = require('../services/markup-guide');
 
 const PROTOCOL_VERSION = '2024-11-05';
 const SERVER_INFO = { name: 'prosign-mcp', version: '1.0.0' };
@@ -62,12 +63,14 @@ const WRITE_TOOLS = [
   {
     name: 'prosign_create_draft',
     description:
-      'Create a new proposal in draft status using ProSign block markup. Cannot send a first invite; a human operator must send the first invite from /admin.',
+      `Create a new proposal in draft status using ProSign block markup, not Markdown or HTML. Valid blocks: ${Object.keys(MARKUP_BLOCKS)
+        .map((tag) => `[${tag}]`)
+        .join(', ')}. Follow the syntax and example in the markup parameter description. The response includes warnings: if any are listed, content was dropped or misread, so tell the human operator. Drafts cannot be edited through this server; a corrected draft is a new one, and the operator deletes the old one in /admin. Cannot send a first invite; a human operator must send the first invite from /admin.`,
     inputSchema: {
       type: 'object',
       properties: {
         title: { type: 'string', minLength: 1, maxLength: 255 },
-        markup: { type: 'string', minLength: 1 },
+        markup: { type: 'string', minLength: 1, description: MARKUP_GUIDE },
       },
       required: ['title', 'markup'],
       additionalProperties: false,

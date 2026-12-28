@@ -1,5 +1,7 @@
 'use strict';
 
+const { BLOCK_ATTRS, lintBlock, lintOutsideText } = require('./markup-lint');
+
 const KNOWN_BLOCKS = new Set([
   'hero',
   'section',
@@ -13,6 +15,8 @@ const KNOWN_BLOCKS = new Set([
   'signature',
   'paymentplan',
 ]);
+
+const VALID_BLOCKS_HINT = `Valid blocks: ${[...KNOWN_BLOCKS].map((t) => `[${t}]`).join(', ')}. Each needs a closing tag, such as [text]...[/text].`;
 
 const RECURRING_TAGS = new Set(['monthly', 'yearly', 'annual']);
 
@@ -75,7 +79,7 @@ function validateMarkup(markup) {
   }
 
   if (mismatches.length > 0) {
-    throw new Error(`Unbalanced proposal markup blocks: ${mismatches.join('; ')}`);
+    throw new Error(`Unbalanced proposal markup blocks: ${mismatches.join('; ')}. ${VALID_BLOCKS_HINT}`);
   }
 }
 
@@ -168,14 +172,24 @@ function parseTimelineInner(inner) {
 /**
  * Parses ProSign block markup into an ordered array of typed block objects.
  * Unknown blocks (including excluded contractor blocks) are skipped with a warning.
+ * Content that is dropped or likely misread is also reported in `warnings`.
  */
 function parseMarkup(markup, { warnings = [] } = {}) {
-  const src = String(markup || '').replace(/\r\n/g, '\n');
+  const { blocks, outside } = parseBlocks(String(markup || '').replace(/\r\n/g, '\n'), warnings);
+  lintOutsideText(outside, warnings);
+  return blocks;
+}
+
+function parseBlocks(src, warnings) {
   const blockRe = new RegExp('\\[([a-z]+)([^\\]]*)\\]([\\s\\S]*?)\\[\\/\\1\\]', 'g');
   const blocks = [];
+  let outside = '';
+  let lastIndex = 0;
   let m;
 
   while ((m = blockRe.exec(src)) !== null) {
+    outside += `${src.slice(lastIndex, m.index)}\n`;
+    lastIndex = blockRe.lastIndex;
     const tag = m[1];
     const attrs = parseAttrs(m[2]);
     const inner = m[3];
@@ -184,6 +198,8 @@ function parseMarkup(markup, { warnings = [] } = {}) {
       warnings.push(`Skipped unknown block [${tag}]`);
       continue;
     }
+
+    lintBlock(tag, m[2], inner, warnings);
 
     switch (tag) {
       case 'hero':
@@ -202,9 +218,10 @@ function parseMarkup(markup, { warnings = [] } = {}) {
         });
         const trimmed = inner.trim();
         if (trimmed) {
-          const nested = parseMarkup(trimmed, { warnings });
-          if (nested.length > 0) {
-            blocks.push(...nested);
+          const nested = parseBlocks(trimmed, warnings);
+          if (nested.blocks.length > 0) {
+            blocks.push(...nested.blocks);
+            lintOutsideText(nested.outside, warnings);
           } else {
             const paragraphs = splitParagraphs(trimmed);
             if (paragraphs.length > 0) {
@@ -287,7 +304,8 @@ function parseMarkup(markup, { warnings = [] } = {}) {
     }
   }
 
-  return blocks;
+  outside += src.slice(lastIndex);
+  return { blocks, outside };
 }
 
 function parseAmountCents(value) {
@@ -411,6 +429,8 @@ function computeSelectionBaseCents(blocks, selectedOptionNames) {
 
 module.exports = {
   KNOWN_BLOCKS,
+  BLOCK_ATTRS,
+  VALID_BLOCKS_HINT,
   RECURRING_TAGS,
   parseAttrs,
   validateMarkup,

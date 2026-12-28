@@ -42,14 +42,14 @@ function createApiRouter({ config, rateLimiter, proposals, inviter }) {
   // POST /api/v1/proposals (write key — draft only, NEVER sends first invite)
   router.post('/proposals', authenticate('write'), (req, res) => {
     try {
-      const created = proposals.createDraft({
+      const { warnings, ...proposal } = proposals.createDraft({
         title: req.body && req.body.title,
         markup: req.body && req.body.markup,
         by: req.apiAuth.fingerprint,
         ip: req.ip,
         userAgent: req.get('user-agent'),
       });
-      return res.status(201).json({ proposal: created });
+      return res.status(201).json({ proposal, warnings });
     } catch (err) {
       return handleApiError(res, err);
     }

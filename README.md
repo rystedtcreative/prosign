@@ -154,7 +154,7 @@ Set `SIGN_API_KEY_READ` and/or `SIGN_API_KEY_WRITE` in `.env`. Keys are compared
 |---|---|---|
 | `GET /api/v1/proposals` | `read` | List proposals (latest signer only). Mutually exclusive filters: `open`, `no_reply`, `unsigned`, `status`. Combinable: `client`, `title`, `signer`, `amount_band`, `amount_min_cents`, `amount_max_cents`, `sent_after`, `sent_before`, `created_after`, `created_before`, `limit`, `offset`. |
 | `GET /api/v1/proposals/:id` | `read` | Get proposal summary, markup, and signer statuses. Never leaks tokens, hashes, HMACs, IPs, UAs, signature paths, or rendered HTML. |
-| `POST /api/v1/proposals` | `write` | Create a **draft** proposal (`{ title, markup }`). Never sends an invite. |
+| `POST /api/v1/proposals` | `write` | Create a **draft** proposal (`{ title, markup }`). Returns `{ proposal, warnings }`; `warnings` lists markup content that was dropped or misread. Never sends an invite. |
 | `POST /api/v1/proposals/:id/lost` | `write` | Mark `sent` or `viewed` proposal lost (`{ reason, note? }`). |
 | `POST /api/v1/proposals/:id/reopen` | `write` | Reopen a `lost` proposal to `sent` or `viewed`. |
 | `POST /api/v1/proposals/:id/remind/preview` | `write` | Preview reminder & mint a 5-minute one-time `confirm_token`. Does not send mail. |
@@ -184,6 +184,7 @@ Connect any MCP-capable AI client using stdio transport:
 
 - `SIGN_API_SCOPE=read` exposes `prosign_list_proposals` and `prosign_get_proposal`.
 - `SIGN_API_SCOPE=write` adds `prosign_create_draft`, `prosign_mark_lost`, `prosign_reopen`, `prosign_remind_preview`, and `prosign_remind_confirm`.
+- `prosign_create_draft` carries the full markup syntax and an example in its tool definition, so agents need no separate instructions.
 - The MCP server is strictly an HTTP client of `/api/v1`: it cannot open SQLite, cannot read `/data/files`, cannot send a first invite, and enforces in-session preview-before-confirm on reminders.
 
 ---
